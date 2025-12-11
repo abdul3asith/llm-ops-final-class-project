@@ -1,0 +1,2 @@
+{"timestamp": "2025-12-11T11:19:30.719260", "event": "health_check", "payload": {"status": "ok", "engine": "vsb_local_api"}}
+{"timestamp": "2025-12-11T11:19:30.719302", "event": "health_check", "payload": {"status": "ok", "engine": "vsb_local_api"}}

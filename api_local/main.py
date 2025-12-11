@@ -127,10 +127,10 @@ async def trigger_action():
 async def snapshot_openai(file: UploadFile = File(...)):
     """
     Receives board image, performs OCR via OpenAI vision,
-    then runs rewrite/QA logic and returns clean text.
+    runs rewrite/QA logic, stores final output, and returns JSON.
     """
 
-    # Save debug file
+    # 1. Save uploaded image
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     filename = f"{timestamp}_{file.filename or 'board.png'}"
     save_path = os.path.join(SNAPSHOT_DIR, filename)
@@ -141,20 +141,39 @@ async def snapshot_openai(file: UploadFile = File(...)):
 
     print(f"[API] Saved snapshot → {save_path}")
 
-    # ---- OCR Step ----
+    # 2. OCR step
     try:
         recognized_text = recognize_board_image(content)
         recognized_text = (recognized_text or "").strip()
-        print(f"[OPENAI] Recognized text: {recognized_text!r}")
-
     except Exception as e:
-        log_event("snapshot_error", {"step": "vision", "error": str(e)})
         return SnapshotOpenAIResult(
             status="error",
             recognized_text=None,
             llm_response=None,
             saved_as=save_path,
         )
+
+    # 3. LLM rewrite/answer step
+    llm_response = None
+    if recognized_text:
+        try:
+            llm_response = rewrite_or_answer(recognized_text)
+            llm_response = (llm_response or "").strip()
+        except:  # noqa: E722
+            llm_response = None
+
+    # 4. Store final output for frontend
+    final_text = llm_response or recognized_text or ""
+    board_state["output"] = final_text
+
+    # 5. Return result
+    return SnapshotOpenAIResult(
+        status="ok",
+        recognized_text=recognized_text,
+        llm_response=llm_response,
+        saved_as=save_path,
+    )
+
 
     # ---- LLM Step ----
     llm_response = None
