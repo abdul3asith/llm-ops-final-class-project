@@ -3,7 +3,6 @@ uvicorn
 python-multipart
 requests
 opencv-python
-mediapipe
 pydantic
 openai
 numpy
